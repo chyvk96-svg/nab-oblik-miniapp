@@ -109,7 +109,7 @@ async function loadMultiObjectPeriod(user, from, to) {
       'daily_reports',
       `work_date=gte.${from}&work_date=lte.${to}` +
       `&select=id,work_date,status,object_id,objects(id,name,customers(name)),equipment_id,equipment(name),` +
-      `users!daily_reports_operator_id_fkey(full_name),total_moto_hours,total_person_hours,commute_hours,commute_route,travel_hours,travel_route,operator_note` +
+      `users!daily_reports_operator_id_fkey(full_name),total_moto_hours,total_person_hours,commute_hours,commute_route,travel_hours,travel_route,moto_over_reason,operator_note` +
       `&order=work_date.asc`
     );
   } catch (e) {
@@ -339,6 +339,7 @@ function buildMultiObjectWorkbook(ExcelJS, { confirmed, other, objectNames, from
     { header: 'Маршрут дороги на роботу', width: 26, type: 'long', get: r => r.commute_route || '' },
     { header: 'Перебазування, год', width: 15, type: 'hours', get: r => r.travel_hours, total: true },
     { header: 'Маршрут перебазування', width: 26, type: 'long', get: r => r.travel_route || '' },
+    { header: 'Чому м/г більше за час', width: 28, type: 'long', get: r => r.moto_over_reason || '' },
     { header: 'Примітка', width: 28, type: 'long', get: r => r.operator_note || '' }
   ];
 

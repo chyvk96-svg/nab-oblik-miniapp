@@ -1082,7 +1082,7 @@ const OBJREP_SELECT =
   'equipment_id,equipment(name),operator_id,users!daily_reports_operator_id_fkey(full_name),' +
   'start_hours,end_hours,total_moto_hours,start_km,end_km,total_km,start_time,end_time,lunch_hours,total_person_hours,' +
   'commute_hours,commute_route,travel_hours,travel_route,transport_hours,transport_route,downtime_hours,downtime_reason,fueling_liters,fueling_source,' +
-  'has_breakdown,breakdown_description,repair_hours,operator_note';
+  'has_breakdown,breakdown_description,repair_hours,moto_over_reason,operator_note';
 
 function objectLabel(obj) {
   if (!obj) return '—';
@@ -1894,6 +1894,7 @@ function buildObjectReportWorkbook(ExcelJS, { objectNames, from, to, rows, repor
       { header: 'Поломка', width: 9, type: 'text', get: r => r.has_breakdown ? 'так' : '' },
       { header: 'Опис поломки', width: 30, type: 'long', get: r => r.breakdown_description || '' },
       { header: 'Ремонт, год', width: 10, type: 'hours', get: r => r.repair_hours, total: true },
+      { header: 'Чому м/г більше за час', width: 30, type: 'long', get: r => r.moto_over_reason || '' },
       { header: 'Примітка', width: 30, type: 'long', get: r => r.operator_note || '' }
     ]),
     rows: reports,

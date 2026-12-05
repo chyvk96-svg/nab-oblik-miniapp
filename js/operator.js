@@ -275,6 +275,7 @@ const EDIT_DIFF_FIELDS = [
   ['start_hours', 'Мотогодини, початок', 'num'],
   ['end_hours', 'Мотогодини, кінець', 'num'],
   ['start_hours_note', 'Причина розбіжності мотогодин', 'text'],
+  ['moto_over_reason', 'Чому мотогодин більше за час роботи', 'text'],
   ['is_second_operator', 'Другий оператор', 'bool'],
   ['start_km', 'Спідометр, початок', 'num'],
   ['end_km', 'Спідометр, кінець', 'num'],
@@ -1088,6 +1089,14 @@ async function renderOperatorForm(user, existingReport = null, draftOverride = n
           <label style="margin-top:0">Причина розбіжності</label>
           <textarea id="start_hours_note" placeholder="Наприклад: лічильник скинуто, попередній запис невірний тощо">${prefill && prefill.start_hours_note ? escHtml(prefill.start_hours_note) : ''}</textarea>
         </div>
+
+        <!-- (з 2026-12-05) мотогодин більше, ніж часу роботи — лише з причиною -->
+        <div class="discrepancy-box hidden" id="moto-over-box">
+          <div class="flag">⚠ МОТОГОДИН БІЛЬШЕ, НІЖ ЧАСУ РОБОТИ</div>
+          <div id="moto-over-text" style="font-size:13px;margin-bottom:6px"></div>
+          <label style="margin-top:0">Чому мотогодин більше?</label>
+          <textarea id="moto_over_reason" placeholder="Наприклад: паралельно з іншою технікою, холостий хід — проблема з акумулятором">${prefill && prefill.moto_over_reason ? escHtml(prefill.moto_over_reason) : ''}</textarea>
+        </div>
       </div>
 
       <div class="section hidden" id="odometer-section">
@@ -1538,6 +1547,39 @@ async function renderOperatorForm(user, existingReport = null, draftOverride = n
   document.getElementById('end_hours').addEventListener('input', checkEndHours);
   checkEndHours();
 
+  // (з 2026-12-05) Мотогодини більші за час роботи (+ перебазування) — показати
+  // поле причини. Без причини звіт не подасться (і в базі теж).
+  function motoOverInfo() {
+    const startInput = document.getElementById('start_hours');
+    if (startInput.disabled) return null;
+    const moto = parseFloat(document.getElementById('end_hours').value) - parseFloat(startInput.value);
+    const st = document.getElementById('start_time').value.trim();
+    const en = document.getElementById('end_time').value.trim();
+    const re = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (isNaN(moto) || !re.test(st) || !re.test(en)) return null;
+    let diff = (Number(en.slice(0, 2)) + Number(en.slice(3)) / 60) - (Number(st.slice(0, 2)) + Number(st.slice(3)) / 60);
+    if (diff < 0) diff += 24;
+    const travel = document.getElementById('has_travel').checked ? (parseFloat(document.getElementById('travel_hours').value) || 0) : 0;
+    const allowed = round2(diff + travel);
+    return { moto: round2(moto), diff: round2(diff), travel, over: round2(moto) > allowed + 0.001 };
+  }
+  function checkMotoOver() {
+    const info = motoOverInfo();
+    const box = document.getElementById('moto-over-box');
+    const on = !!(info && info.over);
+    box.classList.toggle('hidden', !on);
+    if (on) {
+      document.getElementById('moto-over-text').textContent =
+        `Мотогодин ${hoursUA(info.moto)}, а час роботи ${hoursUA(info.diff)} год` +
+        (info.travel ? ` + перебазування ${hoursUA(info.travel)} год` : '') +
+        '. Якщо так і було (паралельна робота, холостий хід) — напиши чому. Інакше перевір мотогодини або час.';
+    }
+  }
+  ['start_hours', 'end_hours', 'start_time', 'end_time', 'travel_hours'].forEach(id =>
+    document.getElementById(id).addEventListener('input', checkMotoOver));
+  document.getElementById('has_travel').addEventListener('change', checkMotoOver);
+  checkMotoOver();
+
   // Автоформатування ручного вводу часу (ГГ:ХВ) — користувач вводить лише цифри,
   // двокрапка підставляється автоматично.
   function attachTimeAutoFormat(inputEl) {
@@ -1655,6 +1697,7 @@ async function renderOperatorForm(user, existingReport = null, draftOverride = n
       start_hours: tracksMotoHours ? num('start_hours') : null,
       end_hours: tracksMotoHours ? num('end_hours') : null,
       start_hours_note: document.getElementById('start_hours_note')?.value.trim() || null,
+      moto_over_reason: document.getElementById('moto_over_reason')?.value.trim() || null,
       is_second_operator: isSecondOperator(),
       start_km: tracksOdometer ? num('start_km') : null,
       end_km: tracksOdometer ? num('end_km') : null,
@@ -1863,18 +1906,25 @@ async function renderOperatorForm(user, existingReport = null, draftOverride = n
         throw new Error('Обід і ремонт разом більші за час роботи на об\'єкті — перевір години.');
       }
 
-      // (з 2026-11-05) Мотогодини не можуть бути більші за час роботи у звіті
-      // (рівні — можна). До часу додається перебазування: якщо техніку
-      // переганяв сам, мотогодини йшли і в дорозі.
+      // (з 2026-11-05) Мотогодини не більші за час роботи у звіті (рівні —
+      // можна). До часу додається перебазування: якщо техніку переганяв сам,
+      // мотогодини йшли і в дорозі. (з 2026-12-05) Більше — можна, лише з
+      // причиною (паралельна робота, холостий хід): moto_over_reason.
+      let motoOverReason = null;
       if (tracksMotoHours && !isNaN(startHoursVal) && !isNaN(endHoursVal)) {
         const motoTotal = round2(endHoursVal - startHoursVal);
         const allowed = round2(diffHours + travelHours);
         if (motoTotal > allowed + 0.001) {
-          throw new Error(
-            `Мотогодин (${hoursUA(motoTotal)}) більше, ніж час роботи ${startTime}–${endTime} (${hoursUA(diffHours)} год)` +
-            (travelHours ? ` + перебазування (${hoursUA(travelHours)} год)` : '') +
-            '. Перевір мотогодини або час роботи.'
-          );
+          motoOverReason = document.getElementById('moto_over_reason').value.trim();
+          if (!motoOverReason) {
+            checkMotoOver();
+            document.getElementById('moto-over-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            throw new Error(
+              `Мотогодин (${hoursUA(motoTotal)}) більше, ніж час роботи ${startTime}–${endTime} (${hoursUA(diffHours)} год)` +
+              (travelHours ? ` + перебазування (${hoursUA(travelHours)} год)` : '') +
+              '. Перевір мотогодини або час — або напиши причину в полі «Чому мотогодин більше?».'
+            );
+          }
         }
       }
 
@@ -1888,6 +1938,7 @@ async function renderOperatorForm(user, existingReport = null, draftOverride = n
         start_hours: startHoursVal,
         end_hours: endHoursVal,
         start_hours_note: startHoursNote,
+        moto_over_reason: motoOverReason,
         is_second_operator: isSecondOperator(),
         start_km: startKmVal,
         end_km: endKmVal,

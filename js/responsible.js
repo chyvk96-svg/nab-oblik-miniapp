@@ -747,6 +747,10 @@ function reportDetailsHtml(r) {
   const startNoteLine = r.start_hours_note
     ? `<div class="detail-row"><span class="label">Причина розбіжності мотогодин:</span> ${escHtml(r.start_hours_note)}</div>`
     : '';
+  // (з 2026-12-05) мотогодин більше, ніж часу роботи — причина помітно
+  const motoOverLine = r.moto_over_reason
+    ? `<div class="discrepancy-box" style="margin:6px 0"><div class="flag">⚠ МОТОГОДИН БІЛЬШЕ, НІЖ ЧАСУ РОБОТИ</div>${escHtml(r.moto_over_reason)}</div>`
+    : '';
   const downtimeLine = (r.downtime_hours && r.downtime_hours > 0)
     ? `<div class="detail-row"><span class="label">Простій:</span> ${r.downtime_hours} год — ${escHtml(r.downtime_reason || '—')}</div>`
     : '';
@@ -800,6 +804,7 @@ function reportDetailsHtml(r) {
     ${kmLine}
     <div class="detail-row"><span class="label">Час роботи:</span> ${formatTimeUA(r.start_time)} – ${formatTimeUA(r.end_time)}, людиногодин: ${r.total_person_hours}</div>
     <div class="detail-row"><span class="label">Обід:</span> ${r.lunch_hours} год</div>
+    ${motoOverLine}
     ${commuteLine}
     ${travelLine}
     ${transportLine}
@@ -819,7 +824,7 @@ function reportDetailsHtml(r) {
 const REPORT_SELECT_FIELDS = 'id,work_date,status,equipment_id,customer_name,start_hours,end_hours,total_moto_hours,start_km,end_km,total_km,start_time,end_time,' +
   'lunch_hours,total_person_hours,commute_hours,commute_route,travel_hours,travel_route,transported_people,transport_route,transport_hours,' +
   'downtime_hours,downtime_reason,fueling_liters,fueling_source,' +
-  'has_breakdown,breakdown_description,repair_hours,start_hours_note,is_second_operator,' +
+  'has_breakdown,breakdown_description,repair_hours,start_hours_note,moto_over_reason,is_second_operator,' +
   'operator_note,submitted_at,final_closed_at,equipment(name),objects(name),users!daily_reports_operator_id_fkey(full_name)';
 
 async function renderPendingApprovals(user) {

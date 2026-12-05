@@ -20,6 +20,8 @@
 // код 1С і повна назва об'єкта (оператор обирає їх зі списку об'єктів).
 // Старі звіти з маршрутом, вписаним вручну, — порожній список; текст
 // маршруту, як і раніше, у travel_route.
+// (з 2026-12-05) moto_over_reason — чому мотогодин більше, ніж часу роботи
+// (паралельна робота, холостий хід). Зарплату рахувати за person_hours.
 // Розгортання — з --no-verify-jwt (1С не має пропуску Supabase).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
@@ -115,6 +117,7 @@ function toOut(r: Row, travelObjs: Map<string, TravelObj>) {
     has_breakdown: !!r.has_breakdown,
     breakdown_description: r.breakdown_description ?? null,
     repair_hours: num(r.repair_hours),
+    moto_over_reason: r.moto_over_reason ?? null,
     operator_note: r.operator_note ?? null,
   };
 }
@@ -125,7 +128,7 @@ const SELECT =
   'is_second_operator,start_hours,end_hours,total_moto_hours,start_km,end_km,total_km,start_time,end_time,' +
   'lunch_hours,total_person_hours,commute_hours,commute_route,travel_hours,travel_route,travel_object_ids,transport_hours,' +
   'transport_route,downtime_hours,downtime_reason,fueling_liters,fueling_source,has_breakdown,' +
-  'breakdown_description,repair_hours,operator_note';
+  'breakdown_description,repair_hours,moto_over_reason,operator_note';
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'GET') return json(405, { error: 'method_not_allowed', message: 'Лише GET' });
