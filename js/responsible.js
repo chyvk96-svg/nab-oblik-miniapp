@@ -155,7 +155,8 @@ async function renderAddObject(user) {
         <div class="hint-inline">Автобаза, кар'єр, бетонний — звідки техніка виїжджає й куди повертається. Такі об'єкти — першими в маршруті перебазування.</div>
 
         <label>Код / номер об'єкта</label>
-        <input type="text" id="object_code" placeholder="Необов'язково">
+        <input type="text" id="object_code" inputmode="numeric" placeholder="Необов'язково">
+        <div class="hint-inline" id="object-code-hint"></div>
 
         <label>Дата початку</label>
         <input type="date" id="object_start_date">
@@ -195,6 +196,17 @@ async function renderAddObject(user) {
   // За замовчуванням дата початку — сьогодні
   document.getElementById('object_start_date').value = new Date().toISOString().slice(0, 10);
 
+  // (з 2026-12-10) Код / номер — наступний по порядку (можна змінити руками)
+  const codeInput = document.getElementById('object_code');
+  async function fillNextObjectCode() {
+    const next = await nextObjectCode();
+    if (next) {
+      codeInput.value = next;
+      document.getElementById('object-code-hint').textContent = `Підставлено наступний номер по порядку. Можна змінити.`;
+    }
+  }
+  fillNextObjectCode();
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errorBox.classList.add('hidden');
@@ -226,7 +238,16 @@ async function renderAddObject(user) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Створення...';
 
+    const newCode = codeValue(codeInput.value);
     try {
+      if (newCode) {
+        const taken = await supaGet('objects', `code=eq.${encodeURIComponent(newCode)}&select=id`);
+        if (taken && taken.length) {
+          const err = new Error('objects_code_unique');
+          throw err;
+        }
+      }
+
       let customerId = customerChoice;
       if (customerChoice === '__new__') {
         const dupError = await edrpouDuplicateError(newCustomerEdrpou.value, null);
@@ -246,7 +267,7 @@ async function renderAddObject(user) {
         name: name,
         short_name: shortName || null,
         is_base: document.getElementById('object_is_base').checked,
-        code: codeValue(document.getElementById('object_code').value),
+        code: newCode,
         start_date: startDate || null,
         customer_id: customerId,
         status: 'Активний'
@@ -271,12 +292,39 @@ async function renderAddObject(user) {
       `;
       document.getElementById('back-home-btn').addEventListener('click', () => renderManageObjects(user));
     } catch (err) {
-      errorBox.textContent = customerSaveErrorText(err);
+      errorBox.textContent = objectSaveErrorText(err, newCode, true);
       errorBox.classList.remove('hidden');
       submitBtn.disabled = false;
       submitBtn.textContent = "Створити об'єкт";
+      if (String(err && err.message).includes('objects_code_unique')) fillNextObjectCode();
     }
   });
+}
+
+// ---------- Код / номер об'єкта (з 2026-12-10) ----------
+// Номер (9 цифр, 000000123…) створюється тут, 1С бере його з export-1c.
+// Наступний = найбільший 9-значний код серед усіх об'єктів (і закритих) + 1.
+// У базі — унікальний індекс objects_code_unique (двох однакових кодів немає).
+async function nextObjectCode() {
+  try {
+    const rows = await supaGet('objects', 'code=not.is.null&select=code');
+    const max = (rows || [])
+      .map(r => String(r.code).trim())
+      .filter(c => /^\d{9}$/.test(c))
+      .reduce((m, c) => Math.max(m, Number(c)), 0);
+    return max ? String(max + 1).padStart(9, '0') : '';
+  } catch (e) {
+    return ''; // не вдалось — поле лишається порожнім, номер вписують руками
+  }
+}
+
+function objectSaveErrorText(err, code, isNew) {
+  const msg = (err && err.message) || '';
+  if (msg.includes('objects_code_unique')) {
+    return `Код ${code || ''} уже має інший об'єкт.` +
+      (isNew ? ' Підставив наступний вільний номер — перевір і натисни «Створити» ще раз.' : ' Вкажи інший код.');
+  }
+  return isNew ? customerSaveErrorText(err) : msg;
 }
 
 // ---------- Об'єкти: закриття / відкриття ----------
@@ -577,7 +625,7 @@ async function renderEditObject(user, objectId) {
       });
       renderEditObject(user, objectId);
     } catch (err) {
-      errorBox.textContent = err.message;
+      errorBox.textContent = objectSaveErrorText(err, codeValue(document.getElementById('edit_object_code').value), false);
       errorBox.classList.remove('hidden');
       submitBtn.disabled = false;
       submitBtn.textContent = "Зберегти зміни";

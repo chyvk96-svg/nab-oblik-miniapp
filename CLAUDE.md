@@ -241,7 +241,8 @@ supabase/functions/export-1c/ — Edge Function для 1С (з 20.10): лише 
   `renderResponsibleHome`, лічильники (`pendingBadgeHtml`,
   `loadPendingBadge`, `companyPendingBadgeHtml`, `loadCompanyPendingBadge`,
   `fillCountBadge`), `renderAddObject`, `renderManageObjects`,
-  `renderEditObject` (+ блок "🗑 Видалити назавжди" лише для адміна),
+  `renderEditObject` (+ блок "🗑 Видалити назавжди" лише для адміна), з 10.12 автономер
+  об'єкта `nextObjectCode` / `objectSaveErrorText` (унікальний індекс `objects_code_unique`),
   **`deleteObjectCompletely`** (12.10), `reportDetailsHtml`,
   `REPORT_SELECT_FIELDS`, `renderPendingApprovals`, `confirmReport`,
   `rejectReport`, `renderApprovalHistory`.
