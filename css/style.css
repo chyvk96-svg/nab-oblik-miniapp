@@ -103,6 +103,13 @@
     color: var(--ink);
     font-size: 16px;
     font-family: 'Inter', sans-serif;
+    /* (з 2026-12-10) темний курсор — світлий системний погано видно під час редагування */
+    caret-color: var(--asphalt);
+  }
+  /* (з 2026-12-10) виділений текст — помітніше */
+  ::selection {
+    background: rgba(245,196,0,0.55);
+    color: var(--ink);
   }
   input:focus, select:focus, textarea:focus {
     outline: none;
