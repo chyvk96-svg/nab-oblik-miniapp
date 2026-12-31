@@ -91,7 +91,7 @@ const renderGarage = (() => {
 
   function row(v) {
     const s = worst(v);
-    return `<button class="gar-it" data-id="${v.id}">
+    return `<button class="gar-it" data-id="${escHtml(v.id)}">
       ${PICS[v.picture] ? `<img alt="" loading="lazy" src="${pic(v)}">` : `<span class="gar-nopic">${escHtml(v.vehicle_type || 'без фото')}</span>`}
       <span class="t"><span class="gar-nm">${escHtml(v.name)}</span>${plate(v)} ${meter(v) ? `<span class="gar-note">${meter(v)}</span>` : ''}
       ${v.status !== 'В роботі' ? `<span class="gar-tag">${escHtml(v.status)}</span>` : ''}
@@ -131,7 +131,7 @@ const renderGarage = (() => {
       ${v ? `<span style="display:block;margin:3px 0">${escHtml(v.name)} ${plate(v)}</span>` : ''}
       ${w.items.length && w.description ? `<span style="display:block">${escHtml(w.description)}</span>` : ''}
       <span class="gar-note">${[formatDateUA(w.work_date), has(w.km) ? `${nf(w.km)} км` : '', has(w.hours) ? `${nf(w.hours)} м/г` : '', has(w.cost) ? `${nf(w.cost)} грн` : '', escHtml(w.performed_by || '')].filter(Boolean).join(', ')}<br>Записав(ла): ${escHtml(w.author?.full_name || '—')}</span>
-      ${canFix(w) || user.is_owner ? `<span class="gar-acts">${canFix(w) ? `<button data-fix="${w.id}">Змінити</button>` : ''}${user.is_owner ? `<button class="gar-del" data-del="garage_works:${w.id}">Видалити</button>` : ''}</span>` : ''}</span></div>`;
+      ${canFix(w) || user.is_owner ? `<span class="gar-acts">${canFix(w) ? `<button data-fix="${escHtml(w.id)}">Змінити</button>` : ''}${user.is_owner ? `<button class="gar-del" data-del="garage_works:${escHtml(w.id)}">Видалити</button>` : ''}</span>` : ''}</span></div>`;
   }
 
   // ----- Рух за день (Wialon) -----
@@ -153,7 +153,7 @@ const renderGarage = (() => {
     if (!d) return v.gps?.last_at ? `Останній зв’язок: ${formatDateTimeUA(v.gps.last_at)}` : 'Зв’язку ще не було';
     return [has(d.km) ? `${nf(d.km)} км` : 'кілометри невідомі', d.first_at && d.last_at ? `з ${hm(d.first_at)} до ${hm(d.last_at)}` : ''].filter(Boolean).join(', ');
   }
-  const moveRows = (list, lost) => (list.length ? `<div class="gar-list">${list.map(x => `<button class="gar-it" data-id="${x.v.id}">
+  const moveRows = (list, lost) => (list.length ? `<div class="gar-list">${list.map(x => `<button class="gar-it" data-id="${escHtml(x.v.id)}">
       ${PICS[x.v.picture] ? `<img alt="" loading="lazy" src="${pic(x.v)}">` : `<span class="gar-nopic">${escHtml(x.v.vehicle_type || 'без фото')}</span>`}
       <span class="t"><span class="gar-nm">${escHtml(x.v.name)}</span>${plate(x.v)}
       ${x.d || lost ? `<span class="gar-mv">${moveText(x)}</span>` : ''}</span></button>`).join('')}</div>` : '<p class="gar-note" style="padding:0 14px">Таких немає</p>');
@@ -177,7 +177,7 @@ const renderGarage = (() => {
         ? `<div class="gar-stage ${S.cut ? 'x' : ''}"><div class="ph"><img alt="" src="${pic(v, '_side')}"><img class="cut" alt="" src="${pic(v, '_cut')}"></div><div class="gar-view"><button class="gar-chip ${S.cut ? '' : 'on'}" data-cut="">Звичайний вид</button><button class="gar-chip ${S.cut ? 'on' : ''}" data-cut="1">Розріз</button></div></div>`
         : `<div class="gar-stage one"><img alt="" src="${pic(v)}"></div>`;
       const tabs = {
-        to: () => (st.length ? `<div class="gar-list">${st.map(s => `<${s.rule && canManage() ? `button data-rule="${s.rule.id}"` : 'div'} class="gar-it"><span class="t"><span class="gar-nm">${escHtml(s.name)}</span><span class="gar-st ${s.level}">${s.level === 'no' ? 'Бракує показників: коли міняли або скільки зараз' : `${s.left < 0 ? 'Прострочено на' : 'Ще'} ${nf(s.left)} ${UNIT[s.u]}`}</span>${bar(s)}</span></${s.rule && canManage() ? 'button' : 'div'}>`).join('')}</div>`
+        to: () => (st.length ? `<div class="gar-list">${st.map(s => `<${s.rule && canManage() ? `button data-rule="${escHtml(s.rule.id)}"` : 'div'} class="gar-it"><span class="t"><span class="gar-nm">${escHtml(s.name)}</span><span class="gar-st ${s.level}">${s.level === 'no' ? 'Бракує показників: коли міняли або скільки зараз' : `${s.left < 0 ? 'Прострочено на' : 'Ще'} ${nf(s.left)} ${UNIT[s.u]}`}</span>${bar(s)}</span></${s.rule && canManage() ? 'button' : 'div'}>`).join('')}</div>`
           : '<p class="gar-note">Інтервали ТО ще не задано.</p>') + (canManage() ? '<button class="gar-go2" data-rule="">Додати, що й коли міняти</button>' : ''),
         rep: () => (vWorks.length ? `<div class="gar-list">${vWorks.map(w => workRow(w)).join('')}</div>` : '<p class="gar-note">Робіт ще не записано.</p>'),
         doc: () => `<div class="gar-box" style="margin:0">${line('Страховка до', v.insurance_until ? formatDateUA(v.insurance_until) : 'не внесено')}${line('Бак', has(v.tank_liters) ? `${nf(v.tank_liters)} л` : 'не внесено')}${line('GPS Wialon', v.wialon_unit_id ? 'є' : 'немає')}${v.gps?.last_at ? line('Останній зв’язок', formatDateTimeUA(v.gps.last_at)) : ''}</div>`
@@ -192,7 +192,7 @@ const renderGarage = (() => {
         ${canEdit() ? '<button class="gar-go" data-go="work">Записати ТО або ремонт</button><button class="gar-go2" data-go="meter">Показники й примітка</button>' : ''}
         ${canManage() ? '<button class="gar-go2" data-go="edit">Змінити статус і дані машини</button>' : ''}
         <div style="margin:16px 0 10px">${seg('tab', [['to', 'ТО'], ['rep', 'Ремонти'], ['doc', 'Документи']], S.tab)}</div>${tabs[S.tab]()}
-        ${user.is_owner ? `<button class="gar-del" style="margin-top:18px" data-del="garage_vehicles:${v.id}">Видалити машину назавжди</button>` : ''}</div>${nav()}`;
+        ${user.is_owner ? `<button class="gar-del" style="margin-top:18px" data-del="garage_vehicles:${escHtml(v.id)}">Видалити машину назавжди</button>` : ''}</div>${nav()}`;
     },
 
     work() {
@@ -230,7 +230,7 @@ const renderGarage = (() => {
         <label style="margin-bottom:0">Коли міняли востаннє <small>до появи «Гаража»</small></label>
         ${field('g-sd', '<small>дата</small>', r?.start_date, `type="date" max="${today()}"`)}${field('g-skm', '<small>кілометраж тоді</small>', r?.start_km, 'inputmode="decimal"')}${field('g-sh', '<small>мотогодини тоді</small>', r?.start_hours, 'inputmode="decimal"')}
         <p class="gar-err" role="alert"></p><button class="gar-go" type="button" data-save>Зберегти</button>
-        ${r && user.is_owner ? `<button type="button" class="gar-del" data-del="garage_service_rules:${r.id}">Видалити цей пункт</button>` : ''}</form>`;
+        ${r && user.is_owner ? `<button type="button" class="gar-del" data-del="garage_service_rules:${escHtml(r.id)}">Видалити цей пункт</button>` : ''}</form>`;
     },
 
     move() {
@@ -280,7 +280,7 @@ const renderGarage = (() => {
   }
   // База може тихо не змінити жодного рядка, якщо немає прав
   async function update(table, id, data) {
-    const rows = await supaUpdate(table, `id=eq.${id}`, data);
+    const rows = await supaUpdate(table, `id=eq.${encodeURIComponent(id)}`, data);
     if (!rows?.length) throw new Error('Не збережено: немає прав на цю зміну');
   }
 
@@ -469,7 +469,7 @@ const renderGarage = (() => {
   }
 
   async function remove(b, ref) {
-    const [table, id] = ref.split(':');
+    const cut = ref.indexOf(':'), table = ref.slice(0, cut), id = ref.slice(cut + 1);
     const v = table === 'garage_vehicles' && vehicles.find(x => x.id === id);
     const ask = v
       ? `Видалити ${v.name} ${v.reg_number || ''} назавжди?\n\nРазом із машиною зникнуть її роботи (${works.filter(w => w.vehicle_id === id).length}) і пункти ТО (${rules.filter(r => r.vehicle_id === id).length}). Повернути буде неможливо.\n\nЩоб лише прибрати зі списків, дайте статус «Списана».`
@@ -477,7 +477,7 @@ const renderGarage = (() => {
     if (!confirm(ask)) return;
     b.disabled = true;
     try {
-      const gone = await supaDelete(table, `id=eq.${id}`);
+      const gone = await supaDelete(table, `id=eq.${encodeURIComponent(id)}`);
       if (!gone?.length) throw new Error('Не видалено: немає прав');
     } catch (e) {
       b.disabled = false;
