@@ -35,6 +35,13 @@ function renderAdminHome(user) {
           <span class="sub">👑 Нові люди, що відкрили Mini App</span>
         </span>
         ${countBadgeHtml('requests-badge', 'var(--danger)', '#fff')}
+      </button>
+      <button class="menu-btn" id="btn-garage">
+        <span class="emoji">🔧</span>
+        <span>
+          Гараж
+          <span class="sub">👑 Пробна версія, бачить лише власник: ТО й ремонти</span>
+        </span>
       </button>` : ''}
       <div class="menu-section">Щодня</div>
       <button class="menu-btn" id="btn-pending">
@@ -131,6 +138,7 @@ function renderAdminHome(user) {
   if (user.is_owner) {
     document.getElementById('btn-owner-journal').addEventListener('click', () => renderOwnerJournal(user));
     document.getElementById('btn-owner-requests').addEventListener('click', () => renderAccessRequests(user));
+    document.getElementById('btn-garage').addEventListener('click', () => renderGarage(user)); // (з 2026-12-31) garage.js
     loadAccessRequestsBadge();
   }
   document.getElementById('btn-pending').addEventListener('click', () => renderPendingApprovals(user));

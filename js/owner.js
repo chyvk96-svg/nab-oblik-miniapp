@@ -26,7 +26,10 @@ const JOURNAL_TABLES = {
   maintenance: 'ТО',
   menu_buttons: 'Кнопки меню',
   roles: 'Ролі',
-  access_requests: 'Запити доступу'
+  access_requests: 'Запити доступу',
+  garage_vehicles: 'Гараж: машини',
+  garage_service_rules: 'Гараж: інтервали ТО',
+  garage_works: 'Гараж: роботи'
 };
 
 const JOURNAL_ACTIONS = ['Створено', 'Подано', 'Змінено', 'Видалено'];
